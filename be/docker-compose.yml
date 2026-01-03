@@ -1,0 +1,162 @@
+services:
+  ai-photo-editor-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${APE_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${APE_DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${APE_DB_NAME:-ai_photo_editor}
+      LOG_PRETTY: true
+    ports:
+      - "5432:5432"
+    volumes:
+      - ai_photo_editor_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${APE_DB_USER:-postgres} -d ${APE_DB_NAME:-ai_photo_editor}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - backend
+
+  ai-photo-editor:
+    build: ./aiPhotoEditor
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DB_HOST: ai-photo-editor-db
+      DB_PORT: 5432
+      DB_USER: ${APE_DB_USER:-postgres}
+      DB_PASSWORD: ${APE_DB_PASSWORD:-postgres}
+      DB_NAME: ${APE_DB_NAME:-ai_photo_editor}
+      DB_SSL: "false"
+      DATABASE_URL: postgres://${APE_DB_USER:-postgres}:${APE_DB_PASSWORD:-postgres}@ai-photo-editor-db:5432/${APE_DB_NAME:-ai_photo_editor}?schema=public
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+    command: sh -c "npx prisma migrate deploy && node dist/cmd/http.js"
+    depends_on:
+      ai-photo-editor-db:
+        condition: service_healthy
+    ports:
+      - "3001:3001"
+    networks:
+      - backend
+
+  api-gateway:
+    build: ./api-gateway
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      AIPHOTOEDITOR_URL: http://ai-photo-editor:3001
+      ASSETSJOB_URL: http://assets-job:5000
+      CONVERSATION_URL: http://conversation-service:8000
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      GATEWAY_SHARED_SECRET: ${GATEWAY_SHARED_SECRET}
+      GATEWAY_ADMIN_USER: ${GATEWAY_ADMIN_USER:-admin}
+      GATEWAY_ADMIN_PASS: ${GATEWAY_ADMIN_PASS:-Admin@2025}
+      GATEWAY_TOKEN_TTL: ${GATEWAY_TOKEN_TTL:-3600}
+    depends_on:
+      ai-photo-editor:
+        condition: service_started
+      assets-job:
+        condition: service_healthy
+      conversation-service:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"http=require('http');req=http.request({host:'localhost',port:3000,path:'/health/live',timeout:2000},r=>process.exit(r.statusCode===200?0:1));req.on('error',()=>process.exit(1));req.end()\" "]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      - backend
+
+  mongo:
+    image: mongo:6
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - backend
+
+  assets-job-seed:
+    build: ./assetsJob
+    environment:
+      NODE_ENV: production
+      MONGO_URI: mongodb://mongo:27017/assetsJob
+      R2_BASE_URL: ${R2_BASE_URL:-https://pub-899d2a26777749e09d0cc4628befdc61.r2.dev}
+    depends_on:
+      - mongo
+    command: ["node", "database/seed/index.js"]
+    restart: "no"
+    networks:
+      - backend
+
+  assets-job:
+    build: ./assetsJob
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGO_URI: mongodb://mongo:27017/assetsJob
+    depends_on:
+      mongo:
+        condition: service_started
+      assets-job-seed:
+        condition: service_completed_successfully
+    ports:
+      - "5001:5000"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"http=require('http');req=http.request({host:'localhost',port:5000,path:'/health',timeout:2000},r=>process.exit(r.statusCode===200?0:1));req.on('error',()=>process.exit(1));req.end()\" "]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      - backend
+
+  conversation-service:
+    container_name: conversation-service
+    build: ./Conversation_service
+    restart: unless-stopped
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      POSTGRES_HOST: ${POSTGRES_HOST:-ai-photo-editor-db}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${APE_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${APE_DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-brand_assistant}
+      MONGO_URI: mongodb://mongo:27017/brand_assistant
+      MONGO_DB: brand_assistant
+      R2_ACCESS_KEY: ${R2_ACCESS_KEY}
+      R2_SECRET_KEY: ${R2_SECRET_KEY}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME}
+      JWT_SECRET: ${JWT_SECRET:-tWHq761TPWQhP4ztx+1frOXyqUAea6yvCx5oVoSS54A=}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-supersecrettoken}
+    volumes:
+      - ./Conversation_service:/app
+    depends_on:
+      ai-photo-editor-db:
+        condition: service_healthy
+      mongo:
+        condition: service_started
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python - <<'PY'\nimport urllib.request, sys\ntry:\n  with urllib.request.urlopen('http://localhost:8000/health', timeout=2) as r:\n    sys.exit(0 if r.status==200 else 1)\nexcept Exception:\n  sys.exit(1)\nPY"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      - backend
+
+volumes:
+  ai_photo_editor_db_data:
+  mongo_data:
+
+networks:
+  backend:
+    name: shared_backend_network
+    driver: bridge

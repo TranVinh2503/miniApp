@@ -1,0 +1,9 @@
+version: "3.9"
+services:
+  web:
+    build: .
+    image: miniapp-fe:latest
+    container_name: miniapp-fe
+    ports:
+      - "8081:80"
+    restart: unless-stopped

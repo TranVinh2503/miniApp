@@ -1,0 +1,152 @@
+{
+	"info": {
+		"_postman_id": "ce6a59e1-3fee-44a2-8915-28c86c08ac4b",
+		"name": "Assert Service",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Lấy danh sách biểu tượng",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/api/v1/logo/emblem/search?keyword=window",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"api",
+						"v1",
+						"logo",
+						"emblem",
+						"search"
+					],
+					"query": [
+						{
+							"key": "keyword",
+							"value": "window"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Lấy danh sách các màu của biểu tượng",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/api/v1/logo/emblem/variant/search?emblemId=E1",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"api",
+						"v1",
+						"logo",
+						"emblem",
+						"variant",
+						"search"
+					],
+					"query": [
+						{
+							"key": "emblemId",
+							"value": "E1"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Lấy danh sách các danh mục Layout",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/api/v1/logo/layout/category",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"api",
+						"v1",
+						"logo",
+						"layout",
+						"category"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Lấy danh sách mọi ảnh nền sẵn có",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:3000/api/v1/logo/layout/list?categoryID=CL1",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"api",
+						"v1",
+						"logo",
+						"layout",
+						"list"
+					],
+					"query": [
+						{
+							"key": "categoryID",
+							"value": "CL1"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Tạo 1 job mới",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"sessionID\": \"d25498a6-245d-49bc-a164-31c442378c0e\",\r\n    \"mode\": \"default\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://localhost:3000/api/v1/logo/job/init",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "3000",
+					"path": [
+						"api",
+						"v1",
+						"logo",
+						"job",
+						"init"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

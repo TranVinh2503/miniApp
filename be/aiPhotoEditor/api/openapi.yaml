@@ -1,0 +1,331 @@
+openapi: 3.0.3
+info:
+  title: ai-photo-editor service API (REST)
+  version: 0.3.0
+  description: |
+    Internal service API routed behind API Gateway.
+    Authentication/authorization is enforced by the API Gateway. Do not call these endpoints directly from FE.
+    This spec intentionally omits security configuration.
+servers:
+  - url: http://localhost:3001
+paths:
+  /api/v1/aiPhoto/categories:
+    post:
+      summary: Create category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                prompt:
+                  type: string
+                instruction:
+                  type: string
+              required: [name, prompt]
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  prompt: { type: string }
+                  instruction: { type: string }
+                  createdAt: { type: string, format: date-time }
+    get:
+      summary: List categories
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: limit
+          schema: { type: integer, maximum: 100 }
+        - in: query
+          name: cursor
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        prompt: { type: string }
+                        instruction: { type: string }
+                  nextCursor: { type: string, format: uuid }
+  /api/v1/aiPhoto/categories/{id}:
+    patch:
+      summary: Update category
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                prompt: { type: string }
+                instruction: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  prompt: { type: string }
+                  instruction: { type: string }
+                  updatedAt: { type: string, format: date-time }
+    delete:
+      summary: Delete category
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: boolean }
+  /api/v1/aiPhoto/products:
+    post:
+      summary: Create product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                categoryId: { type: string, format: uuid }
+                imageUrl: { type: string, format: uri }
+              required: [name, categoryId, imageUrl]
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  categoryId: { type: string, format: uuid }
+                  imageUrl: { type: string, format: uri }
+                  createdAt: { type: string, format: date-time }
+  /api/v1/aiPhoto/products/{id}:
+    patch:
+      summary: Update product
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                categoryId: { type: string, format: uuid }
+                imageUrl: { type: string, format: uri }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  categoryId: { type: string, format: uuid }
+                  imageUrl: { type: string, format: uri }
+                  updatedAt: { type: string, format: date-time }
+    delete:
+      summary: Delete product
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: boolean }
+  /api/v1/aiPhoto/products/by-category/{categoryId}:
+    get:
+      summary: List products by category
+      parameters:
+        - in: path
+          name: categoryId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: limit
+          schema: { type: integer, maximum: 100 }
+        - in: query
+          name: cursor
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        name: { type: string }
+                        imageUrl: { type: string, format: uri }
+                        categoryId: { type: string, format: uuid }
+                  nextCursor: { type: string, format: uuid }
+  /api/v1/aiPhoto/generate:
+    post:
+      summary: Generate merged image from a base image and selected product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                productId: { type: string, format: uuid }
+                baseImageUrl: { type: string, format: uri }
+              required: [productId, baseImageUrl]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  instruction: { type: string }
+                  promptComposed: { type: string }
+                  imageBase64: { type: string }
+                  mimeType: { type: string }
+  /api/v1/aiPhoto/analysis/by-product/{productId}:
+    get:
+      summary: List analysis records by product
+      parameters:
+        - in: path
+          name: productId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: limit
+          schema: { type: integer, maximum: 100 }
+        - in: query
+          name: cursor
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        imageUrl: { type: string, format: uri }
+                        description: { type: string }
+                        createdAt: { type: string, format: date-time }
+                  nextCursor: { type: string, format: uuid }
+  /api/v1/aiPhoto/health/live:
+    get:
+      summary: Liveness probe
+      responses:
+        '200':
+          description: Service is alive
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /api/v1/aiPhoto/health/ready:
+    get:
+      summary: Readiness probe
+      responses:
+        '200':
+          description: Service is ready
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  checks:
+                    type: object
+                    properties:
+                      db:
+                        type: boolean
+                        example: true
+        '503':
+          description: Service not ready
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: degraded
+                  checks:
+                    type: object
+                    properties:
+                      db:
+                        type: boolean
+                        example: false

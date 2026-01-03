@@ -1,0 +1,11 @@
+node_modules
+.git
+.gitignore
+.vscode
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-store
+coverage
+dist
+docker-compose.yml
